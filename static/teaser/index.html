@@ -1,0 +1,526 @@
+<!doctype html>
+<!-- The hero teaser: race, same observation / different progress, the four method steps, results,
+     credit curves. A live animation embedded in index.html (an iframe, so its styles stay separate),
+     drawn on a 1160x420 canvas scaled to the frame. It loops on its own clock, pauses while off screen,
+     and follows the system light/dark setting. render(t) draws the frame at t ms; with ?render it does
+     nothing else, which is how tools/make_teaser_video.py screenshots the MP4 versions. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCPO overview</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b1015; --panel: #121820; --line: rgba(255, 255, 255, 0.09);
+    --ink: #ffffff; --ink-2: #c9cfda; --mute: #8d95a7; --dim: #555d70;
+    --hist: #a98bf0; --fut: #4fcf9b; --anchor: #f59a55; --peer: #5b9ff0; --excl: #e86352; --gold: #f2c14e;
+    --anchor-2: #b8682f; --wbar: #6aa9ff; --wlab: #8fc0ff; --wmix: #3a8bf0; --valtxt: #3e8f6c;
+    --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { background: var(--bg); font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; width: 1160px; height: 420px; background: var(--bg); overflow: hidden; transform-origin: 0 0; }
+  .abs { position: absolute; }
+  sub, sup { font-size: 0.68em; line-height: 0; }
+  .scene { position: absolute; inset: 0; opacity: 0; }
+  body.light { --bg: #000000; background: #ffffff; }
+  body.light #stage { filter: invert(1) hue-rotate(180deg); }
+  .kicker { position: absolute; right: 28px; top: 20px; text-align: right; font-family: var(--mono); font-size: 13.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+  .headline { position: absolute; left: 28px; top: 12px; font-size: 32px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+  .sub { position: absolute; left: 28px; top: 58px; font-size: 17px; color: var(--mute); }
+  .g { color: var(--fut); } .o { color: var(--anchor); } .p { color: var(--hist); } .b { color: #8fbaf3; }
+
+  /* A: race */
+  .panel { position: absolute; left: 28px; right: 28px; background: var(--panel); border-radius: 10px; padding: 8px 16px 9px; }
+  .phead { display: flex; align-items: baseline; gap: 8px; margin-bottom: 1px; }
+  .phead .k { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.08em; color: var(--mute); }
+  .phead .task { font-size: 18px; font-weight: 500; }
+  .phead .stp { margin-left: auto; font-family: var(--mono); font-size: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .race { display: grid; grid-template-columns: 70px minmax(0, 1fr) 62px; column-gap: 12px; row-gap: 4px; align-items: center; }
+  .ticks { position: relative; height: 15px; font-size: 13.5px; color: var(--dim); }
+  .ticks span { position: absolute; bottom: 0; transform: translateX(-50%); }
+  .colh { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; color: var(--dim); text-transform: uppercase; }
+  .rw { font-size: 17px; color: var(--ink-2); } .rw.ours { color: #fff; font-weight: 700; }
+  .strip { display: grid; grid-template-columns: repeat(50, minmax(0, 1fr)); gap: 2px; position: relative; }
+  .rc { height: 21px; border-radius: 3.5px; background: #161c26; }
+  .rc[data-k] { background: #3c4455; }
+  .rc[data-k="goal"] { background: #6ea8e6; } .rc[data-k="target"] { background: var(--gold); }
+  .rc[data-k="action"] { background: #dde1e8; } .rc[data-k="invalid"] { background: var(--bg); box-shadow: inset 0 0 0 1.3px #8a91a0; }
+  .flag { position: absolute; top: 50%; transform: translateY(-50%); padding-left: 10px; font-size: 16.5px; font-weight: 600; color: var(--fut); white-space: nowrap; }
+  .tal { font-size: 17px; color: var(--ink-2); font-variant-numeric: tabular-nums; } .tal .of { color: var(--dim); font-size: 0.82em; }
+  .legend { position: absolute; left: 28px; bottom: 7px; display: flex; gap: 24px; font-size: 16.5px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 14px; border-radius: 2px; background: var(--c); }
+
+  /* B: same observation */
+  .chip { position: absolute; height: 42px; width: 96px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; color: var(--ink-2); background: #2a3140; white-space: nowrap; }
+  .chip.t { background: var(--gold); color: #1a1406; font-weight: 600; }
+  .chip.x { background: #dde1e8; color: #1a1d24; font-weight: 500; }
+  .chip.h { background: #6ea8e6; color: #0c1622; font-weight: 600; }
+  .chip.h.ring { box-shadow: 0 0 0 3px var(--anchor); }
+  .rlab { position: absolute; left: 28px; font-size: 19px; color: var(--ink-2); } .rlab.ours { color: #fff; font-weight: 700; }
+  .dashbox { position: absolute; border: 1.5px dashed var(--anchor); border-radius: 8px; }
+  .quote { position: absolute; padding: 5px 14px; border: 1.5px solid var(--anchor); border-radius: 8px; background: color-mix(in srgb, var(--anchor) 8%, transparent); font-family: var(--mono); font-size: 16px; color: #fff; white-space: nowrap; }
+  .note { position: absolute; font-size: 16.5px; line-height: 1.3; color: var(--ink-2); white-space: nowrap; }
+  .note.g { color: var(--fut); }
+  .ctxline { position: absolute; height: 3px; background: var(--hist); }
+  .ctxlab { position: absolute; font-size: 17px; font-weight: 600; color: var(--hist); white-space: nowrap; }
+  .question { position: absolute; display: flex; align-items: center; gap: 12px; padding: 7px 18px 7px 8px; border-radius: 26px; background: color-mix(in srgb, var(--anchor) 16%, transparent); border: 2px solid var(--anchor); font-size: 23px; font-weight: 600; color: #fff; white-space: nowrap; }
+  .question b { width: 32px; height: 32px; border-radius: 50%; background: var(--anchor); color: var(--bg); font-family: var(--mono); font-size: 17px; display: grid; place-items: center; }
+
+  /* C: method */
+  .tabs { position: absolute; left: 28px; right: 28px; top: 12px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .tab { position: relative; height: 66px; padding: 6px 14px 0; border-radius: 8px; border: 1.5px solid transparent; }
+  .tab small { display: block; font-family: var(--mono); font-size: 12.5px; color: var(--dim); }
+  .tab b { display: block; font-weight: 600; font-size: 18px; color: var(--mute); }
+  .tab .ul { position: absolute; left: 14px; right: 14px; bottom: 6px; height: 3px; background: rgba(255, 255, 255, 0.1); border-radius: 1px; }
+  .tab .pr { position: absolute; left: 14px; bottom: 6px; height: 3px; background: var(--anchor); border-radius: 1px; width: 0; }
+  .tab.on { border-color: var(--anchor); background: #121820; }
+  .tab.on small { color: var(--anchor); } .tab.on b { color: #fff; font-size: 24px; }
+  .tab.done .ul { background: var(--anchor); }
+  .cap { position: absolute; left: 28px; top: 92px; font-size: 21.5px; font-weight: 500; white-space: nowrap; }
+  .board { position: absolute; left: 28px; top: 166px; }
+  .brow { position: absolute; left: 0; height: 38px; display: flex; align-items: center; }
+  .brow .lab { width: 40px; font-family: var(--mono); font-size: 17px; color: var(--mute); font-style: italic; }
+  .bc { position: absolute; top: 0; width: 42px; height: 38px; border-radius: 7px; display: grid; place-items: center; font-size: 19.5px; font-style: italic; }
+  .bc.o { color: #fff; } .bc.a { color: var(--mute); background: #1a202b; }
+  .bc.dimc { opacity: 0.32; }
+  .bc.q { box-shadow: inset 0 0 0 2.5px var(--anchor); }
+  .bc.pr { box-shadow: inset 0 0 0 2.5px var(--peer); }
+  .bc.ex { box-shadow: inset 0 0 0 1.6px var(--excl); outline: none; }
+  .bc .dot { position: absolute; top: -10px; right: -10px; width: 20px; height: 20px; border-radius: 50%; background: var(--excl); color: #fff; font: 700 14px/20px var(--sans); font-style: normal; text-align: center; box-shadow: 0 0 0 2.5px var(--bg); z-index: 2; }
+  .bc.up { background: #1f5a44 !important; color: #c8f2df; } .bc.dn { background: #5a2626 !important; color: #f2c8c8; }
+  .bc.qa { box-shadow: inset 0 0 0 2px var(--fut); }
+  .rbox { position: absolute; top: 0; width: 50px; height: 38px; border-radius: 7px; border: 1.5px dashed #4a5163; display: grid; place-items: center; font-size: 18px; font-style: italic; color: var(--mute); }
+  .rbox.qr { border: 2px solid var(--anchor); color: #fff; } .rbox.pr { border: 2px solid var(--peer); color: #fff; }
+  .ell { position: absolute; top: 7px; font-size: 17px; color: var(--dim); }
+  .wbar { position: absolute; height: 7px; border-radius: 3px; background: var(--wbar); }
+  .wlab { position: absolute; font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--wlab); white-space: nowrap; }
+  .hline { position: absolute; height: 3px; background: var(--hist); }
+  .hlab { position: absolute; font-size: 15px; font-weight: 600; color: var(--hist); white-space: nowrap; }
+  .fline { position: absolute; height: 3px; background: var(--fut); }
+  .fline::after { content: ""; position: absolute; right: -2px; top: -3px; border-left: 6px solid var(--fut); border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+  .flab { position: absolute; font-size: 15px; font-weight: 600; color: var(--fut); white-space: nowrap; }
+  .side { position: absolute; left: 730px; right: 28px; top: 150px; height: 250px; }
+  .mlegend { display: grid; gap: 20px; font-size: 21px; color: var(--ink-2); }
+  .mlegend span { display: inline-flex; align-items: center; gap: 9px; }
+  .mlegend i { width: 22px; height: 22px; border-radius: 5px; }
+  .box { border-radius: 11px; border: 1.5px solid var(--line); background: #121820; padding: 12px 20px; font-size: 19px; color: var(--ink-2); line-height: 1.45; }
+  .box b { display: block; font-size: 19px; font-weight: 600; }
+  .box.ph { border-color: rgba(169, 139, 240, 0.7); } .box.ph b { color: var(--hist); }
+  .box.pf { border-color: rgba(79, 207, 155, 0.7); } .box.pf b { color: var(--fut); }
+  .plus { text-align: center; font-size: 22px; font-weight: 600; color: var(--ink-2); line-height: 1; margin: 6px 0; }
+  .formula { font-size: 40px; font-weight: 600; } .checks { margin-top: 18px; font-size: 23px; color: var(--ink-2); display: flex; gap: 18px; }
+  .checks span::before { content: "\2713"; color: var(--fut); margin-right: 6px; font-weight: 700; }
+
+  /* D: results */
+  .big { position: absolute; left: 28px; font-weight: 700; color: var(--anchor); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .bigl { position: absolute; left: 31px; font-size: 17px; line-height: 1.35; color: var(--ink-2); }
+  .bigl span { color: var(--mute); }
+  svg text { font-family: var(--sans); }
+
+  /* E: curves */
+  .card { position: absolute; top: 94px; width: 543px; height: 314px; border-radius: 9px; background: var(--panel); }
+  .card h4 { position: absolute; left: 16px; top: 10px; font-size: 18px; font-weight: 600; }
+  .card .lg { position: absolute; left: 16px; top: 36px; display: flex; gap: 18px; font-size: 16.5px; color: var(--ink-2); }
+  .card .lg > span { display: inline-flex; align-items: center; gap: 6px; }
+  .card .lg i { width: 15px; height: 3px; border-radius: 1px; background: var(--c); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- A -->
+  <section class="scene" id="A">
+    <div class="kicker">ALFWorld &middot; Qwen2.5-1.5B-Instruct &middot; 50-step limit</div>
+    <div class="headline" id="A-h1">Long-horizon LLM agents keep going in circles.</div>
+    <div class="headline" id="A-h2" style="opacity:0">CCPO solves them in <span class="g">7</span> and <span class="g">15</span> steps.</div>
+    <div id="A-panels"></div>
+    <div class="legend">
+      <span><i style="--c:var(--gold)"></i>where the object is</span><span><i style="--c:#6ea8e6"></i>where it goes</span>
+      <span><i style="--c:#3c4455"></i>other place</span><span><i style="--c:#dde1e8"></i>open / take / put</span>
+      <span><i style="--c:transparent;box-shadow:inset 0 0 0 1.3px #8a91a0"></i>invalid action</span>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="scene" id="B">
+    <div class="kicker">Task: put a toiletpaper in toiletpaperhanger</div>
+    <div class="headline">Same observation. Different progress.</div>
+    <div id="B-body"></div>
+  </section>
+
+  <!-- C -->
+  <section class="scene" id="C">
+    <div class="tabs" id="C-tabs"></div>
+    <div class="cap" id="C-cap"></div>
+    <div class="board" id="C-board"></div>
+    <div class="side" id="C-side"></div>
+  </section>
+
+  <!-- D -->
+  <section class="scene" id="D">
+    <div class="kicker">Results</div>
+    <div class="headline">Highest mean success among the RL baselines.</div>
+    <div class="sub">ALFWorld &amp; WebShop &middot; Qwen2.5-1.5B / 7B-Instruct &middot; mean of 3 seeds</div>
+    <div class="big" id="D-n1" style="top: 98px; font-size: 74px;">+0.0</div>
+    <div class="bigl" style="top: 186px;">pts over GRPO<br><span>ALFWorld, 1.5B</span></div>
+    <div class="big" id="D-n2" style="top: 250px; font-size: 58px;">+0.0</div>
+    <div class="bigl" style="top: 320px;">pts over GRPO<br><span>WebShop, 1.5B</span></div>
+    <svg id="D-svg" class="abs" style="left: 268px; top: 92px;" width="866" height="322"></svg>
+  </section>
+
+  <!-- E -->
+  <section class="scene" id="E">
+    <div class="kicker">Why it keeps improving</div>
+    <div class="headline">A learning signal that doesn&rsquo;t fade.</div>
+    <div class="sub" style="left: 28px; top: 58px;">As success saturates, the episode-level advantage shrinks, while contextual credit stays high.</div>
+    <div class="card" style="left: 28px;"><h4>Mean |advantage| per iteration</h4>
+      <div class="lg"><span><i style="--c:var(--anchor)"></i>contextual (CCPO)</span><span><i style="--c:#c3c9d4"></i>episode-level</span><span><i style="--c:var(--fut)"></i>val. success</span></div>
+      <svg id="E-l" class="abs" style="left: 0; top: 0;" width="543" height="314"></svg></div>
+    <div class="card" style="left: 589px;"><h4>Future credit catches up with history</h4>
+      <div class="lg"><span><i style="--c:var(--hist)"></i><span>|A<sup>H</sup>| history</span></span><span><i style="--c:var(--fut)"></i><span>|A<sup>F</sup>| future</span></span></div>
+      <svg id="E-r" class="abs" style="left: 0; top: 0;" width="543" height="314"></svg></div>
+  </section>
+</div>
+
+<script src="../js/data.js?v=20261019a"></script>
+<script src="../js/figure-data.js?v=20261019a"></script>
+<script>
+const D = window.CCPO_DATA, F = window.CCPO_FIGURES;
+// Light frames are the dark design passed through invert(1) hue-rotate(180deg) (body.light #stage).
+// That filter is its own inverse, so an accent set to flip(target) renders exactly as target.
+const QS = new URLSearchParams(location.search);
+const RENDER = QS.has('render');
+const LIGHT = QS.has('theme') ? QS.get('theme') === 'light' : matchMedia('(prefers-color-scheme: light)').matches;
+// The colours below are computed once, so a change of system theme reloads the frame.
+if (!QS.has('theme')) matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => location.reload());
+const flip = (hex) => {
+  const n = parseInt(hex.slice(1), 16), c = [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  const M = [[-0.574, 1.43, 0.144], [0.426, 0.43, 0.144], [0.426, 1.43, -0.856]];
+  const out = M.map((r) => 1 - Math.max(0, Math.min(1, r[0] * c[0] + r[1] * c[1] + r[2] * c[2])));
+  return '#' + out.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+};
+if (LIGHT) {
+  document.body.classList.add('light');
+  const want = { '--anchor': '#e8782a', '--anchor-2': '#f2b07a', '--gold': '#f2c14e', '--hist': '#7c4ddb', '--fut': '#1f9d6b', '--peer': '#2f7de1', '--excl': '#d8503f',
+                 '--wbar': '#2f7de1', '--wlab': '#1b5cb4', '--wmix': '#2f7de1', '--valtxt': '#1f9d6b' };
+  for (const [k, v] of Object.entries(want)) document.body.style.setProperty(k, flip(v));
+  document.body.style.setProperty('--gold', '#8c4700');   // yellow is out of the filter's reach; this is the nearest (amber)
+}
+const C = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+const $ = (s, r = document) => r.querySelector(s);
+const h = (tag, cls, html, style) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (style) e.setAttribute('style', style); return e; };
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.append(e); return e; };
+const cl = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => { x = cl(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const fade = (t, t0, d = 260) => cl((t - t0) / d);
+const op = (el, v) => { const s = String(v); if (el.style.opacity !== s) el.style.opacity = s; };
+const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+const setHTML = (el, s) => { if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; } };
+
+// Scene start/end (ms); scenes cross-fade over 260 ms.
+const SC = { A: [0, 8200], B: [8200, 16100], C: [16100, 28500], D: [28500, 34500], E: [34500, 40300] };
+const T = 40300;
+
+// ---------------- A: the two evaluation races (Figure 3 and Figure S3 data)
+const METHODS = ['GiGPO', 'HGPO', 'G2PO', 'CCPO'];
+const races = ['game42', 'game133'].map((g, gi) => {
+  const traj = F.trajectories[g], meta = D.games[g];
+  const panel = h('div', 'panel', null, `top: ${60 + gi * 164}px;`);
+  const head = h('div', 'phead', `<span class="k">TASK</span><span class="task">${meta.task}</span>`);
+  const stp = h('span', 'stp'); head.append(stp); panel.append(head);
+  const race = h('div', 'race');
+  const ticks = h('div', 'ticks');
+  [1, 10, 20, 30, 40, 50].forEach((t) => ticks.append(h('span', null, t, `left:${((t - 0.5) / 50) * 100}%`)));
+  race.append(h('div'), ticks, h('div', 'colh', 'revisits'));
+  const rows = METHODS.map((m) => {
+    const steps = traj[m]; const seen = new Set(); let rv = 0;
+    const info = steps.map(([k, l]) => { if (l) { if (seen.has(l)) rv += 1; else seen.add(l); } return { k, rv }; });
+    const strip = h('div', 'strip');
+    const cells = Array.from({ length: 50 }, () => { const c = h('span', 'rc'); strip.append(c); return c; });
+    const flag = h('span', 'flag', `&#10003; solved in ${steps.length} steps`, `left:${(steps.length / 50) * 100}%; opacity:0`);
+    if (steps.length < 50) strip.append(flag);
+    const tal = h('div', 'tal');
+    race.append(h('div', 'rw' + (m === 'CCPO' ? ' ours' : ''), m), strip, tal);
+    return { info, cells, flag, tal, solved: steps.length < 50 };
+  });
+  panel.append(race); $('#A-panels').append(panel);
+  return { stp, rows };
+});
+const RACE0 = 400, STEP = 108;
+let lastStep = -1;
+function rA(u) {
+  const sf = cl((u - RACE0) / (STEP * 50)) * 50;   // fractional step
+  const st = Math.floor(sf);
+  races.forEach(({ stp, rows }) => {
+    if (st !== lastStep) setText(stp, `step ${st} / 50`);
+    rows.forEach((r) => {
+      const n = Math.min(st, r.info.length);
+      if (st !== lastStep) {
+        r.cells.forEach((c, i) => {
+          if (i < n) { if (c.dataset.k !== r.info[i].k) c.dataset.k = r.info[i].k; } else if (c.dataset.k) delete c.dataset.k;
+          op(c, 1);
+        });
+        setHTML(r.tal, `${n ? r.info[n - 1].rv : 0}<span class="of">/${n}</span>`);
+      }
+      if (st >= 1 && st - 1 < r.info.length) op(r.cells[st - 1], (0.55 + 0.45 * (sf - st)).toFixed(2));
+      if (r.solved) op(r.flag, fade(sf * STEP, r.info.length * STEP, 200));
+    });
+  });
+  lastStep = st;
+  op($('#A-h1'), u < 6300 ? 1 : u < 6900 ? 1 - 0.65 * fade(u, 6300, 300) : 0);
+  op($('#A-h2'), fade(u, 6900, 300));
+}
+
+// ---------------- B: same observation, different progress (Figure 3, game 42)
+const B = $('#B-body');
+const HX = 638, PITCH = 104, ROWY = [128, 196, 264];
+const rowsB = [
+  ['GiGPO', ['countertop', 'toilet'], ['countertop', 'toilet'], 'empty-handed<br>&rarr; keeps looping', ''],
+  ['HGPO', ['countertop', 'toilet', 'towel holder'], ['toilet', 'countertop'], 'empty-handed<br>&rarr; keeps looping', ''],
+  ['CCPO', ['toilet', 'countertop', 'cabinet 1|t', 'open|x', 'take TP|x'], ['put TP &#10003;|x'], 'holding the toilet paper<br>&rarr; done next step', 'g'],
+];
+const chipsB = [], hangers = [], notesB = [];
+rowsB.forEach(([who, pre, post, note, cls], r) => {
+  B.append(h('div', 'rlab' + (who === 'CCPO' ? ' ours' : ''), who, `top:${ROWY[r] + 9}px`));
+  const add = (label, col) => {
+    const [text, kind] = label.split('|');
+    const c = h('div', 'chip' + (kind ? ' ' + kind : ''), text, `left:${HX + col * PITCH}px; top:${ROWY[r]}px; opacity:0`);
+    B.append(c); chipsB.push({ c, col }); return c;
+  };
+  pre.forEach((l, i) => add(l, i - pre.length));
+  const hc = add('hanger|h', 0); hangers.push(hc);
+  post.forEach((l, i) => add(l, i + 1));
+  const n = h('div', 'note ' + cls, note, `left:${HX + 3 * PITCH - 4}px; top:${ROWY[r] + 1}px; opacity:0`); B.append(n); notesB.push(n);
+});
+const dash = h('div', 'dashbox', null, `left:${HX - 6}px; top:${ROWY[0] - 7}px; width:${96 + 12}px; height:${ROWY[2] - ROWY[0] + 42 + 14}px; opacity:0`); B.append(dash);
+const quote = h('div', 'quote', '&ldquo;On the toiletpaperhanger 1, you see nothing.&rdquo;', `top:${ROWY[0] - 54}px; opacity:0`); B.append(quote);
+const ctxl = h('div', 'ctxline', null, `left:${HX - 5 * PITCH}px; top:${ROWY[2] + 54}px; width:${5 * PITCH - 8}px; opacity:0`); B.append(ctxl);
+const ctxlab = h('div', 'ctxlab', 'what came before = the context', `left:${HX - 5 * PITCH}px; top:${ROWY[2] + 61}px; opacity:0`); B.append(ctxlab);
+const ques = [h('div', 'question', '<b>1</b>Whom should a step be compared with?', `left:${HX - 5 * PITCH}px; top:356px; opacity:0`), h('div', 'question', '<b>2</b>What should it be credited for?', `left:${HX - 5 * PITCH + 520}px; top:356px; opacity:0`)]; ques.forEach((q) => B.append(q));
+function rB(u) {
+  if (!quote.dataset.w) { quote.style.left = HX + 48 - quote.offsetWidth / 2 + 'px'; quote.dataset.w = 1; }
+  chipsB.forEach(({ c, col }) => op(c, fade(u, 300 + (col + 5) * 280, 220)));
+  const hi = fade(u, 2500, 260);
+  hangers.forEach((c) => c.classList.toggle('ring', u >= 2500));
+  op(dash, hi); op(quote, hi);
+  notesB.forEach((n, i) => op(n, fade(u, 3100 + i * 150, 260)));
+  op(ctxl, fade(u, 3800)); op(ctxlab, fade(u, 3800));
+  op(ques[0], fade(u, 4300, 320)); op(ques[1], fade(u, 5100, 320));
+}
+
+// ---------------- C: the four method steps (same board as the page's walkthrough)
+const TABS = [
+  ['01', 'Match peers', 'Find steps in <span class="b">other rollouts</span> of the same task that saw <span class="b">the same observation</span>.'],
+  ['02', 'Weight by context', 'Peers whose <span class="p">recent context</span> resembles the query&rsquo;s count more.'],
+  ['03', 'Assign credit', '<span class="p">History</span>: did this rollout beat its peers? &nbsp;+&nbsp; <span class="g">Future</span>: did the next steps make progress?'],
+  ['04', 'Update policy', 'Step-level advantages go straight into PPO. <span class="g">No value critic. No extra rollouts.</span>'],
+];
+const tabEls = TABS.map(([n, name]) => { const t = h('div', 'tab', `<small>${n}</small><b>${name}</b><i class="ul"></i><i class="pr"></i>`); $('#C-tabs').append(t); return t; });
+const TINT = { A: ['#4a2a3c', '#efb1cb'], B: ['#1d3a5c', '#a9cdf6'], C: ['#4a3f1f', '#f2cf72'], D: ['#1f4237', '#8fe0bd'] };
+const ROLL = [['τ<sup>1</sup>', 'ACBDAB', 'R<sub>1</sub>'], ['τ<sup>2</sup>', 'ACBDCB', 'R<sub>2</sub>'], ['τ<sup>3</sup>', 'ACDABC', 'R<sub>3</sub>'], ['τ<sup>N</sup>', 'ADCBAD', 'R<sub>N</sub>']];
+const board = $('#C-board');
+const CW = 42, PAIR = 90, X0 = 42, RY = 64;
+const cellC = {}, rboxes = [];
+ROLL.forEach(([lab, obs, R], r) => {
+  const row = h('div', 'brow', null, `top:${r * RY}px; width: 680px;`);
+  row.append(h('span', 'lab', lab));
+  [...obs].forEach((o, t) => {
+    const oc = h('div', 'bc o', `<span>o<sub>${o}</sub></span>`, `left:${X0 + t * PAIR}px; background:${TINT[o][0]}; color:${TINT[o][1]}`);
+    const ac = h('div', 'bc a', `<span>a<sub>${t + 1}</sub></span>`, `left:${X0 + t * PAIR + CW + 2}px`);
+    row.append(oc, ac); cellC[`${r}-${t}`] = { oc, ac, o };
+  });
+  row.append(h('span', 'ell', '&middot;&middot;&middot;', `left:${X0 + 6 * PAIR + 4}px`));
+  const rb = h('div', 'rbox', `<span>${R}</span>`, `left:${X0 + 6 * PAIR + 32}px`); row.append(rb); rboxes.push(rb);
+  board.append(row);
+});
+const Q = '0-2', EXCL = '0-5', PEERS = ['1-2', '2-4', '3-3', '1-5'];
+const WEIGHT = { '1-2': 42, '3-3': 26, '2-4': 18, '1-5': 14 };   // illustrative, sums to 100%
+const xmark = h('i', 'dot', '&times;'); cellC[EXCL].oc.append(xmark);
+const xOf = (t) => X0 + t * PAIR;
+const winH = (key) => { const [r, t] = key.split('-').map(Number); return { r, from: Math.max(0, t - 2), to: t - 1 }; };
+const hlines = [Q, ...PEERS].map((k) => { const { r, from, to } = winH(k); const e = h('div', 'hline', null, `left:${xOf(from)}px; top:${r * RY - 8}px; width:${xOf(to) + 2 * CW + 2 - xOf(from)}px; opacity:0`); board.append(e); return { e, r, from, to }; });
+const hlab = h('div', 'hlab', '&minus;2 steps', `left:${xOf(0)}px; top:${-27}px; opacity:0`); board.append(hlab);
+const same = h('div', 'hlab', 'same context as the query', `left:${xOf(0)}px; top:${RY - 26}px; opacity:0`); board.append(same);
+const wbars = PEERS.map((k) => { const [r, t] = k.split('-').map(Number); const e = h('div', 'wbar', null, `left:${xOf(t)}px; top:${r * RY + 42}px; width:0`); const l = h('div', 'wlab', WEIGHT[k] + '%', `left:${xOf(t)}px; top:${r * RY + 37}px; opacity:0`); board.append(e, l); return { e, l, k, t }; });
+const fl = h('div', 'fline', null, `left:${xOf(3)}px; top:${-8}px; width:${2 * PAIR - 16}px; opacity:0`); board.append(fl);
+const flab = h('div', 'flab', '+2 steps', `left:${xOf(3)}px; top:${-27}px; opacity:0`); board.append(flab);
+// side panels for each tab
+const side = $('#C-side');
+const S1 = h('div', 'mlegend', `<span><i style="box-shadow:inset 0 0 0 2px var(--anchor)"></i>query step</span><span><i style="box-shadow:inset 0 0 0 2px var(--peer)"></i>peers: same observation</span><span><i style="box-shadow:inset 0 0 0 1.6px #e86352"></i>excluded: same rollout</span>`);
+const S2 = h('div', null, '<div class="box"><b style="color:var(--hist)">context</b>frozen LLM hidden state of the recent steps + trajectory summary (steps, novelty, revisits)</div><div class="box" style="margin-top:12px"><b style="color:#8fc0ff">peer weight</b>larger when its context is closer to the query&rsquo;s; the weights sum to 100%</div>');
+const S3 = h('div', null, '<div class="box ph"><b>Historical credit</b>Did this rollout beat its context-matched peers?</div><div class="plus">+</div><div class="box pf"><b>Future credit</b>Did the next 2 steps reach a more valuable context?</div>');
+const S4 = h('div', null, '<div class="formula">A = <span class="p">A<sup>H</sup></span> + <span class="g">A<sup>F</sup></span> &nbsp;&rarr;&nbsp; PPO</div><div class="checks"><span>no value critic</span><span>no extra rollouts</span></div>');
+[S1, S2, S3, S4].forEach((s) => { s.style.position = 'absolute'; s.style.left = 0; s.style.right = 0; s.style.top = '50%'; s.style.transform = 'translateY(-50%)'; s.style.opacity = 0; side.append(s); });
+const SIGN = ['+', '+', '-', '+', '-', '+', '+', '-', '+', '+', '-', '-', '+', '-', '+', '-', '+', '+', '-', '-', '+', '-', '+', '-'];
+const TAB = 3100;
+function rC(u) {
+  const k = Math.max(0, Math.min(3, Math.floor(u / TAB))), v = u - k * TAB;
+  tabEls.forEach((t, i) => {
+    t.classList.toggle('on', i === k); t.classList.toggle('done', i < k);
+    t.querySelector('.pr').style.width = i === k ? `calc((100% - 28px) * ${cl(v / TAB)})` : '0';
+  });
+  setHTML($('#C-cap'), TABS[k][2]); op($('#C-cap'), fade(v, 0, 220));
+  // cells: dim everything except what the current step uses
+  const lit = new Set([Q, EXCL, ...PEERS]);
+  if (k >= 1) hlines.forEach(({ r, from, to }) => { for (let t = from; t <= to; t++) lit.add(`${r}-${t}`); });
+  if (k >= 2) [3, 4].forEach((t) => lit.add(`0-${t}`));
+  Object.entries(cellC).forEach(([key, { oc, ac }]) => {
+    const on = k === 3 || lit.has(key);
+    oc.classList.toggle('dimc', !on); ac.classList.toggle('dimc', !on);
+  });
+  cellC[Q].oc.classList.toggle('q', k < 3 ? u >= 200 : true);
+  PEERS.forEach((p, i) => cellC[p].oc.classList.toggle('pr', k > 0 || v >= 500 + i * 160));
+  cellC[EXCL].oc.classList.toggle('ex', k > 0 || v >= 1300); op(xmark, k > 0 ? 1 : fade(v, 1300));
+  // weight by context
+  const kh = k >= 1 ? (k === 1 ? v : TAB) : -1;
+  hlines.forEach(({ e }, i) => op(e, kh < 0 ? 0 : fade(kh, 200 + i * 120)));
+  op(hlab, kh < 0 ? 0 : fade(kh, 200)); op(same, kh < 0 || k >= 2 ? 0 : fade(kh, 700));
+  wbars.forEach(({ e, l, k: key, t }) => {
+    const g = kh < 0 ? 0 : ease((kh - 700) / 700), w = (WEIGHT[key] / 42) * 64 * g;
+    e.style.width = w + 'px'; l.style.left = xOf(t) + w + 6 + 'px'; op(l, kh < 0 ? 0 : fade(kh, 1300, 250));
+    cellC[key].oc.style.background = kh < 0 ? TINT.B[0] : `color-mix(in srgb, var(--wmix) ${WEIGHT[key] * 1.6 * g}%, ${TINT.B[0]})`;
+  });
+  // assign credit
+  const kc = k >= 2 ? (k === 2 ? v : TAB) : -1;
+  op(fl, kc < 0 ? 0 : fade(kc, 200)); op(flab, kc < 0 ? 0 : fade(kc, 200));
+  rboxes.forEach((rb, i) => { rb.classList.toggle('qr', kc >= 600 && i === 0); rb.classList.toggle('pr', kc >= 600 && i > 0); });
+  // update policy: every action cell gets an advantage sign
+  let n = 0;
+  Object.entries(cellC).forEach(([key, { ac }]) => {
+    const s = SIGN[n++]; const on = k === 3 && v >= 200 + Number(key[0]) * 120;
+    ac.classList.toggle('up', on && s === '+'); ac.classList.toggle('dn', on && s === '-');
+    ac.classList.toggle('qa', on && key === Q);
+  });
+  // side panels
+  [S1, S2, S3, S4].forEach((s, i) => op(s, i === k ? fade(v, 250, 300) : 0));
+  if (k === 2) { const pf = S3.querySelector('.pf'), pl = S3.querySelector('.plus'); op(pf, fade(v, 900)); op(pl, fade(v, 900)); }
+  if (k === 3) op(S4.querySelector('.checks'), fade(v, 900));
+}
+
+// ---------------- D: results bars (Table 1; CCPO = better of its two variants)
+const rowsD = { '1.5B': D.results['1.5B'], '7B': D.results['7B'] };
+const pick = (size, m, col) => {
+  const rs = rowsD[size].filter((r) => r.method === m && !r.reported);
+  return Math.max(...rs.map((r) => r.v[col]));
+};
+const svgD = $('#D-svg');
+const MD = ['GRPO', 'GiGPO', 'HGPO', 'G2PO', 'CCPO'];
+const bars = [];
+[['ALFWorld success (%)', 0, 0], ['WebShop success (%)', 7, 440]].forEach(([title, col, ox]) => {
+  const g = sv('g', { transform: `translate(${ox},0)` }, svgD);
+  sv('text', { x: 34, y: 16, 'font-size': 17.5, 'font-weight': 600, fill: '#fff' }, g).textContent = title;
+  const X0d = 34, W = 390, Y0 = 266, Hh = 222;
+  [0, 25, 50, 75, 100].forEach((v) => {
+    const y = Y0 - (v / 100) * Hh;
+    sv('line', { x1: X0d, x2: X0d + W, y1: y, y2: y, stroke: 'rgba(255,255,255,0.07)' }, g);
+    sv('text', { x: X0d - 7, y: y + 4.5, 'text-anchor': 'end', 'font-size': 13.5, fill: '#596174', 'font-family': 'IBM Plex Mono' }, g).textContent = v;
+  });
+  const gw = W / 5;
+  MD.forEach((m, i) => {
+    ['1.5B', '7B'].forEach((size, j) => {
+      const v = pick(size, m, col);
+      const ours = m === 'CCPO';
+      const fill = ours ? (j ? C('--anchor') : C('--anchor-2')) : (j ? '#7d869b' : '#4a5266');
+      const x = X0d + i * gw + 8 + j * 37;
+      const rect = sv('rect', { x, width: 34, y: Y0, height: 0, fill, rx: 2.5 }, g);
+      const lab = sv('text', { x: x + 17, y: Y0, 'text-anchor': 'middle', 'font-size': 14, fill: ours ? '#fff' : '#9aa2b3', 'font-weight': ours ? 700 : 400, 'font-family': 'IBM Plex Mono', opacity: 0 }, g);
+      lab.textContent = v.toFixed(1);
+      bars.push({ rect, lab, v, Y0, Hh, i, j });
+    });
+    sv('text', { x: X0d + i * gw + 43, y: Y0 + 21, 'text-anchor': 'middle', 'font-size': 16.5, fill: m === 'CCPO' ? '#fff' : '#8d95a7', 'font-weight': m === 'CCPO' ? 700 : 400 }, g).textContent = m;
+  });
+});
+const lgD = sv('g', { transform: 'translate(34, 316)' }, svgD);
+[['#4a5266', C('--anchor-2'), '1.5B', 0], ['#7d869b', C('--anchor'), '7B', 82]].forEach(([a, b, t, x]) => {
+  sv('rect', { x, y: -10, width: 10, height: 10, fill: a }, lgD); sv('rect', { x: x + 12, y: -10, width: 10, height: 10, fill: b }, lgD);
+  sv('text', { x: x + 28, y: 0, 'font-size': 16, fill: '#c9cfda' }, lgD).textContent = t;
+});
+sv('text', { x: 200, y: 0, 'font-size': 14.5, fill: '#8d95a7' }, lgD).textContent = 'Baselines reproduced under the same setup · CCPO: better of its two variants';
+const GAIN1 = pick('1.5B', 'CCPO', 0) - pick('1.5B', 'GRPO', 0), GAIN2 = pick('1.5B', 'CCPO', 7) - pick('1.5B', 'GRPO', 7);
+function rD(u) {
+  bars.forEach((b) => {
+    const p = ease((u - 300 - b.i * 90 - b.j * 40) / 900);
+    const hgt = (b.v / 100) * b.Hh * p;
+    b.rect.setAttribute('y', b.Y0 - hgt); b.rect.setAttribute('height', hgt);
+    b.lab.setAttribute('y', b.Y0 - hgt - 3); b.lab.setAttribute('opacity', p >= 1 ? 1 : 0);
+  });
+  setText($('#D-n1'), '+' + (GAIN1 * ease((u - 300) / 1300)).toFixed(1));
+  setText($('#D-n2'), '+' + (GAIN2 * ease((u - 600) / 1300)).toFixed(1));
+}
+
+// ---------------- E: credit dynamics (Figure 4)
+function chart(svg, opts) {
+  const X0e = 46, X1 = 492, Y0 = 264, Y1 = 72;
+  const X = (i) => X0e + ((i - 1) / 149) * (X1 - X0e), Y = (v) => Y0 - (v / opts.max) * (Y0 - Y1);
+  opts.ticks.forEach((v) => { sv('line', { x1: X0e, x2: X1, y1: Y(v), y2: Y(v), stroke: 'rgba(255,255,255,0.06)' }, svg); sv('text', { x: X0e - 7, y: Y(v) + 4.5, 'text-anchor': 'end', 'font-size': 13.5, fill: '#596174', 'font-family': 'IBM Plex Mono' }, svg).textContent = v.toFixed(1); });
+  [1, 50, 100, 150].forEach((i) => { sv('text', { x: X(i), y: Y0 + 18, 'text-anchor': 'middle', 'font-size': 13.5, fill: '#596174', 'font-family': 'IBM Plex Mono' }, svg).textContent = i; });
+  sv('text', { x: X0e, y: Y0 + 38, 'font-size': 14, fill: '#596174', 'font-family': 'IBM Plex Mono' }, svg).textContent = opts.foot;
+  sv('text', { x: X1, y: Y0 + 38, 'text-anchor': 'end', 'font-size': 14, fill: '#6b7386' }, svg).textContent = 'training iteration';
+  const clip = sv('clipPath', { id: opts.id }, sv('defs', {}, svg)); const cr = sv('rect', { x: X0e, y: 0, width: 0, height: 314 }, clip);
+  const g = sv('g', { 'clip-path': `url(#${opts.id})` }, svg);
+  return { X, Y, X0e, X1, Y0, Y1, g, cr };
+}
+const d15 = F.dynamics['1.5B'], d7 = F.dynamics['7B'];
+const band = (c, lo, hi, color) => { const pts = lo.map((v, i) => `${c.X(i + 1)},${c.Y(v)}`).concat(hi.map((v, i) => [i, v]).reverse().map(([i, v]) => `${c.X(i + 1)},${c.Y(v)}`)); sv('polygon', { points: pts.join(' '), fill: color, opacity: 0.22 }, c.g); };
+const line = (c, arr, color, w = 2) => sv('polyline', { points: arr.map((v, i) => `${c.X(i + 1)},${c.Y(v)}`).join(' '), fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linejoin': 'round' }, c.g);
+const L = chart($('#E-l'), { id: 'cl', max: 0.8, ticks: [0, 0.2, 0.4, 0.6, 0.8], foot: 'Qwen2.5-1.5B · ALFWorld' });
+// validation success on its own 0-100% scale, drawn as a faint area (right-hand axis labels)
+const VY = (v) => L.Y0 - (v / 100) * (L.Y0 - L.Y1);
+sv('polygon', { points: [`${L.X(d15.val[0][0])},${L.Y0}`, ...d15.val.map(([i, v]) => `${L.X(i)},${VY(v)}`), `${L.X(150)},${L.Y0}`].join(' '), fill: C('--fut'), opacity: 0.1 }, L.g);
+sv('polyline', { points: d15.val.map(([i, v]) => `${L.X(i)},${VY(v)}`).join(' '), fill: 'none', stroke: C('--fut'), 'stroke-width': 1.4, 'stroke-dasharray': '3 3', opacity: 0.85 }, L.g);
+[[0, '0%'], [50, '50%'], [100, '100%']].forEach(([v, t]) => sv('text', { x: L.X1 + 7, y: VY(v) + 4.5, 'font-size': 13, fill: C('--valtxt'), 'font-family': 'IBM Plex Mono' }, $('#E-l')).textContent = t);
+band(L, d15.accLo, d15.accHi, C('--anchor'));
+line(L, d15.aep, '#c3c9d4', 2); line(L, d15.acc, C('--anchor'), 2.8);
+const Rr = chart($('#E-r'), { id: 'cr', max: 0.6, ticks: [0, 0.2, 0.4, 0.6], foot: 'Qwen2.5-7B · ALFWorld' });
+const shade = (c, a, b) => sv('rect', { x: c.X(a), y: c.Y1 - 6, width: c.X(b) - c.X(a), height: c.Y0 - c.Y1 + 6, fill: '#ffffff', opacity: 0 }, c.g.parentNode);
+const sh1 = shade(Rr, 1, 30), sh2 = shade(Rr, 121, 150);
+band(Rr, d7.ahLo, d7.ahHi, C('--hist')); band(Rr, d7.afLo, d7.afHi, C('--fut'));
+line(Rr, d7.ah, C('--hist'), 2.6); line(Rr, d7.af, C('--fut'), 2.6);
+const rt1 = sv('text', { x: Rr.X(1) + 8, y: Rr.Y1 + 10, 'font-size': 18, fill: '#fff', 'font-family': 'IBM Plex Mono', opacity: 0 }, $('#E-r'));
+rt1.innerHTML = `<tspan fill="#c9cfda">F/H</tspan> ${d7.ratio[0].toFixed(2)}`;
+const rt2 = sv('text', { x: Rr.X(150) - 8, y: Rr.Y1 + 10, 'text-anchor': 'end', 'font-size': 18, 'font-family': 'IBM Plex Mono', opacity: 0 }, $('#E-r'));
+rt2.innerHTML = `<tspan fill="#c9cfda">F/H</tspan> <tspan fill="${C('--fut')}">${d7.ratio[1].toFixed(2)}</tspan>`;
+function rE(u) {
+  const p = ease((u - 300) / 2900);
+  [L, Rr].forEach((c) => c.cr.setAttribute('width', (c.X1 - c.X0e) * p + 1));
+  const s = fade(u, 3300, 400);
+  sh1.setAttribute('opacity', 0.05 * s); sh2.setAttribute('opacity', 0.05 * s);
+  rt1.setAttribute('opacity', s); rt2.setAttribute('opacity', s);
+}
+
+const R = { A: rA, B: rB, C: rC, D: rD, E: rE };
+window.STORY_T = T;
+window.render = (t) => {
+  Object.entries(SC).forEach(([k, [a, b]]) => {
+    const el = $('#' + k);
+    const o = Math.min(fade(t, a, 260), cl((b - t) / 260));
+    el.style.opacity = k === 'A' && t < 260 ? 1 : o;          // the loop starts on a full frame
+    el.style.visibility = o > 0 || (k === 'A' && t < 260) ? 'visible' : 'hidden';
+    if (t >= a - 300 && t < b + 300) R[k](t - a);
+  });
+};
+render(0);
+if (!RENDER) {
+  // Fit the 1160x420 canvas to the frame.
+  const stage = $('#stage');
+  const fit = () => { stage.style.transform = `scale(${innerWidth / 1160})`; };
+  fit();
+  addEventListener('resize', fit);
+  // Loop forever on our own clock; hold still (and keep our place) while the frame is off screen or hidden.
+  let shown = true, clock = 0, prev = performance.now();
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { shown = e.isIntersecting; }).observe(stage);
+  (function loop(now) {
+    const dt = Math.min(now - prev, 100);
+    prev = now;
+    if (shown && !document.hidden) { clock = (clock + dt) % T; render(clock); }
+    requestAnimationFrame(loop);
+  })(prev);
+}
+if (QS.has('t')) render(Number(QS.get('t')));
+</script>
+</body>
+</html>

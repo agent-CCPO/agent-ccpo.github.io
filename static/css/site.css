@@ -239,8 +239,8 @@ sup, sub { line-height: 0; }
 .teaser-legend > span { display: inline-flex; align-items: center; gap: 7px; }
 .teaser-legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
 .teaser-legend i.ring { background: transparent; box-shadow: inset 0 0 0 1.5px #8a91a0; }
-/* Teaser video (1160x420, made by tools/make_teaser_video.py; dark ground #0b1015 to match the hero). */
-.teaser-video { display: block; width: 100%; height: auto; aspect-ratio: 1160 / 420; border-radius: 12px; background: #0b1015; box-shadow: 0 0 0 1px var(--night-line); }
+/* Teaser animation (static/teaser/index.html, a 1160x420 canvas in an iframe; dark ground #0b1015 to match the hero). */
+.teaser-video { display: block; width: 100%; height: auto; aspect-ratio: 1160 / 420; border: 0; pointer-events: none; border-radius: 12px; background: #0b1015; box-shadow: 0 0 0 1px var(--night-line); }
 .eyebrow {
   display: inline-flex;
   align-items: center;
