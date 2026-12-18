@@ -267,6 +267,11 @@ sup, sub { line-height: 0; }
 .affils sup { margin-right: 2px; }
 .affils .note { display: block; margin-top: 6px; font-size: 14px; line-height: 1.55; color: #7f8798; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+/* Venue chip in the hero's button row. It is one control high, so the hero keeps its one-screen fit.
+   The ICLR mark is drawn in dark slate (#35414d) with its own colours, so the chip stays white in both themes. */
+.venue { gap: 8px; padding-left: 10px; background: #fff; color: #35414d; }
+.venue:hover { background: #f3f1ea; }
+.venue img { display: block; flex: none; width: auto; height: 18px; }
 
 /* The animated walkthrough: rollouts on the left, the step's equation and notes on the right */
 .stage {
@@ -1156,6 +1161,7 @@ table.data.is-compact thead tr:first-child th { padding-bottom: 9px; border-bott
   .section.is-white { background: transparent; border-block: 1px solid var(--line-soft); }
   .nav-cta, .btn-light, .seg button[aria-pressed="true"] { color: #11141b; }
   .btn-light:hover { background: #e6e8ee; }
+  .venue:hover { background: #e6e8ee; }
   .btn-ink, .finding-tab.is-on, .play, .tip { color: #0c0f16; }
   .play:hover { background: #d5d9e2; }
   .finding-tab.is-on b { color: #c4581a; }
@@ -1219,6 +1225,8 @@ table.data.is-compact thead tr:first-child th { padding-bottom: 9px; border-bott
   .btn-light:hover { background: #2a2f3b; }
   .btn-ghost { border-color: var(--line); color: var(--ink); background: var(--surface); }
   .btn-ghost:hover { border-color: var(--ink-4); }
+  .venue { border-color: var(--line); }
+  .venue:hover { background: #fff; border-color: var(--ink-4); }
   /* sections and controls */
   .section.is-white { background: transparent; border-block: 1px solid var(--line-soft); }
   .seg { background: #ecebe6; }
