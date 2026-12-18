@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/css/site.css?v=20261217a">
+  <link rel="stylesheet" href="static/css/site.css?v=20261218a">
 </head>
 <body>
 
@@ -265,10 +265,22 @@
       </div>
 
       <details class="table-details reveal">
-        <summary>Full results table <small>every sub-task, both backbones, with numbers reported in the original papers</small></summary>
+        <summary>Full results table <small>every sub-task, both backbones, with numbers reported in the original papers, and Search-R1</small></summary>
         <div class="table-scroll">
           <div id="results-table"></div>
           <p class="table-note">Success rate (%) per ALFWorld sub-task and overall; success rate (%) and score for WebShop. Means over three seeds with standard deviations. Within each section the best mean is shaded and the second best underlined. <sup>*</sup>&nbsp;Baselines reproduced, or off-the-shelf models evaluated, by the authors. Gray rows are results from the original papers and are excluded from ranking. &Delta;&nbsp;GRPO is the min&ndash;max gain over GRPO across both CCPO variants.</p>
+          <table class="data is-follow">
+            <thead><tr><th>Qwen2.5-7B-Instruct</th><th>NQ</th><th>TriviaQA</th><th>PopQA</th><th>HotpotQA</th><th>2Wiki</th><th>MuSiQue</th><th>Bamboogle</th><th>Average</th></tr></thead>
+            <tbody>
+              <tr class="reported"><td class="m">Search-R1-instruct (PPO, outcome only)</td><td>39.3</td><td>61.0</td><td>39.7</td><td>37.0</td><td>41.4</td><td>14.6</td><td>36.8</td><td>38.5</td></tr>
+              <tr class="reported"><td class="m">PPO + format reward</td><td>38.3</td><td>59.3</td><td>39.9</td><td>37.6</td><td>31.7</td><td>15.1</td><td>37.1</td><td>37.0</td></tr>
+              <tr class="reported"><td class="m">GRPO, outcome only</td><td>42.9</td><td>62.3</td><td>42.7</td><td>38.6</td><td>34.6</td><td>16.2</td><td>40.0</td><td>39.6</td></tr>
+              <tr class="reported"><td class="m">GRPO + format reward</td><td>39.3</td><td>60.9</td><td>39.7</td><td>36.7</td><td>34.4</td><td>14.7</td><td>38.7</td><td>37.8</td></tr>
+              <tr class="reported"><td class="m">GiGPO</td><td>46.4</td><td>64.7</td><td>46.1</td><td>41.6</td><td class="best">43.6</td><td>18.9</td><td>68.9</td><td>47.2</td></tr>
+              <tr class="ours"><td class="m">CCPO (ours)</td><td class="best">49.7</td><td class="best">65.7</td><td class="best">46.7</td><td class="best">45.5</td><td>42.2</td><td class="best">21.5</td><td class="best">70.2</td><td class="best">48.8</td></tr>
+            </tbody>
+          </table>
+          <p class="table-note">Results on Search-R1 with Qwen2.5-7B-Instruct. Exact match (%) on seven QA datasets; Average is the unweighted mean over datasets. Baseline results are taken from the cited papers.</p>
         </div>
       </details>
     </div>

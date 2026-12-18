@@ -717,12 +717,15 @@ table.data tr.reported td small { color: var(--ink-4); }
 table.data tr.ours td { background: #f4f3ee; }
 table.data tr.ours td.m { font-weight: 600; }
 table.data tr.delta-row td { border-top: 1px dashed var(--line); color: var(--ink-2); font-size: 12px; }
-table.data td.best, table.data tr.ours td.best { font-weight: 700; color: var(--ink); background: #b9daf6; }
+table.data td.best, table.data tr.ours td.best, table.data tr.reported td.best { font-weight: 700; color: var(--ink); background: #b9daf6; }
 table.data td.second span { text-decoration: underline; text-underline-offset: 3px; }
 table.data td.primary, table.data th.primary { background-color: #f4f3ee; }
 table.data td.best.primary { background: #b9daf6; }
 table.data td.split, table.data th.split { border-left: 1px solid var(--line); }
 .table-note { margin: 12px 0 0; font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+/* A further table under the main one in the same block: same type size, one header row. */
+table.data.is-follow { margin-top: 30px; min-width: 0; }
+table.data.is-follow thead tr:first-child th { padding-bottom: 6px; border-bottom: 1.5px solid var(--ink); font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
 
 /* Ablations */
 .abl-grid { display: grid; gap: 2px; }
@@ -1183,7 +1186,7 @@ table.data.is-compact thead tr:first-child th { padding-bottom: 9px; border-bott
   .timing-row.is-key .seg3.s { --c: #5a4634; }
   .site-footer { background: var(--paper); border-top-color: var(--line-soft); }
   .footer-logos img.is-wordmark { filter: brightness(0) invert(1); opacity: 0.85; }
-  table.data td.best, table.data tr.ours td.best, table.data td.best.primary { background: #234a78; color: #fff; }
+  table.data td.best, table.data tr.ours td.best, table.data tr.reported td.best, table.data td.best.primary { background: #234a78; color: #fff; }
   /* top bar and footer: a band of their own, lighter than the page */
   .nav { background: rgba(22, 27, 39, 0.95); border-bottom-color: #262c3a; }
   .site-footer { background: #161b27; border-top-color: #262c3a; }
@@ -1240,7 +1243,7 @@ table.data.is-compact thead tr:first-child th { padding-bottom: 9px; border-bott
   .bar-row:hover { background: rgba(17, 20, 27, 0.03); }
   .bar-row.is-shelf .bar-fill { background: repeating-linear-gradient(135deg, var(--bar-shelf) 0 5px, #f1f1f3 5px 8px); }
   table.data tr.ours td, table.data td.primary, table.data th.primary { background-color: #f4f3ee; }
-  table.data td.best, table.data tr.ours td.best, table.data td.best.primary { background: #b9daf6; color: var(--ink); }
+  table.data td.best, table.data tr.ours td.best, table.data tr.reported td.best, table.data td.best.primary { background: #b9daf6; color: var(--ink); }
   .legend i.ring, .legend i.dot.hollow { background: #fff; }
   .twin-note { border-color: #f6d3b4; }
   .corr-scale i { background: linear-gradient(90deg, #d9662b, #f0efec 50%, #3f4a63); }
