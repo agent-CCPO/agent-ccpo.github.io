@@ -442,6 +442,7 @@
       const v = r.v[i];
       if (v == null) {
         if (r.reported && i === 1) { html += '<td colspan="6">Unreported</td>'; i = 6; continue; }
+        if (r.collapsed && i === 7) { html += '<td colspan="2" class="primary split">collapses</td>'; i = 8; continue; }
         html += `<td class="${colClass(i)}">—</td>`;
         continue;
       }
@@ -475,7 +476,9 @@
   // ----------------------------------------------------------------- ablations
   const ABL_GROUP = {
     peers: 'Peer selection and weighting',
+    matching: 'Peer matching',
     channel: 'Credit channels',
+    future: 'Design of the future credit term &middot; CCPO (ours): z(V<sub>t+h</sub> &minus; V<sub>t</sub>)',
     symmetric: 'Symmetric context variation',
     asymmetric: 'Asymmetric context variation',
     ours: 'CCPO (ours)',
@@ -530,7 +533,7 @@
         last = a.group;
         html += `<tr class="sec"><td colspan="11">${ABL_GROUP[a.group]}</td></tr>`;
       }
-      html += `<tr class="${a.id === 'full' ? 'ours' : ''}"><td colspan="2" class="m">${a.group === 'peers' ? a.label : `${a.group === 'channel' ? a.label + ' · ' : ''}H: ${a.H}, F: ${a.F}, W: ${a.H + a.F + 1} &nbsp;${markers(a.H, a.F)}`}</td>${tableCells(a, rk)}</tr>`;
+      html += `<tr class="${a.id === 'full' ? 'ours' : ''}"><td colspan="2" class="m">${['peers', 'matching', 'future'].includes(a.group) ? a.label : `${a.group === 'channel' ? a.label + ' · ' : ''}H: ${a.H}, F: ${a.F}, W: ${a.H + a.F + 1} &nbsp;${markers(a.H, a.F)}`}</td>${tableCells(a, rk)}</tr>`;
     });
     host.innerHTML = `<table class="data">${HEAD.replace('<th>Type</th><th class="m">Method</th>', '<th colspan="2" class="m">Method</th>').replace('<th></th><th></th>', '<th colspan="2"></th>')}<tbody>${html}</tbody></table>`;
   }

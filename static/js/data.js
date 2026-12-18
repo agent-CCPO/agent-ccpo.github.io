@@ -68,14 +68,18 @@ window.CCPO_DATA = (() => {
 
   // Table 2. Qwen2.5-1.5B; ALFWorld rows use A_CC, WebShop rows use A_CC + A_EP.
   const abl = (id, label, group, H, F, v, sd, extra = {}) => ({ id, label, group, H, F, v, sd, ...extra });
-  const D = null; // not run on WebShop
+  const D = null; // not run on WebShop (`collapsed: true` rows: WebShop training collapsed, no number)
   const ablations = [
     abl('noExclusion', 'w/o self-trajectory peer exclusion', 'peers', 2, 2, [90.6, 97.0, 85.9, 88.1, 100.0, 86.9, 83.8, 56.0, 75.1], [0.8, 0.1, 5.1, 1.0, 0.0, 0.6, 2.8, 5.5, 2.6]),
     abl('noSummary', 'w/o context summary', 'peers', 2, 2, [94.3, 97.0, 81.9, 92.1, 95.7, 98.6, 92.6, 73.7, 84.5], [0.5, 0.1, 7.1, 0.7, 3.7, 2.4, 2.6, 3.5, 3.0]),
     abl('uniform', 'Uniform weighting', 'peers', 2, 2, [93.2, 94.9, 92.6, 96.1, 95.7, 87.0, 92.6, 72.4, 83.1], [0.5, 1.9, 6.4, 0.3, 3.7, 0.6, 2.7, 3.9, 3.4]),
     abl('cosine', 'Cosine-based context similarity', 'peers', 2, 2, [92.7, 97.9, 89.3, 92.1, 95.7, 89.9, 88.2, 70.3, 86.6], [0.5, 1.8, 0.6, 0.7, 3.7, 2.1, 2.7, 2.7, 1.4]),
+    abl('taskOnly', 'Task only', 'matching', 2, 2, [92.4, 97.9, 81.9, 93.5, 93.1, 91.3, 88.2, 68.2, 80.0], [0.5, 1.8, 7.1, 1.9, 0.7, 0.4, 2.7, 3.2, 0.4]),
+    abl('noMatching', 'No matching', 'matching', 2, 2, [83.3, 85.8, 81.9, 88.1, 91.4, 85.6, 67.7, D, D], [1.2, 1.8, 7.1, 1.0, 7.5, 1.9, 2.2, D, D], { collapsed: true }),
     abl('histOnly', 'Historical credit only', 'channel', 2, 0, [91.4, 93.9, 85.9, 100.0, 93.1, 86.9, 83.8, 72.7, 85.1], [0.8, 0.2, 5.1, 0.0, 0.7, 0.6, 2.8, 2.8, 0.4]),
     abl('futOnly', 'Future credit only', 'channel', 0, 2, [84.6, 91.9, 71.9, 88.1, 82.0, 91.3, 70.6, 74.0, 85.1], [1.6, 1.9, 10.3, 1.0, 2.4, 0.4, 3.0, 2.4, 2.4]),
+    abl('tdResidual', 'TD-style residual (discount-aligned): z(&gamma;<sup>h</sup>&thinsp;V<sub>t+h</sub> &minus; V<sub>t</sub>)', 'future', 2, 2, [91.9, 93.9, 89.3, 93.5, 100.0, 91.3, 83.8, 70.8, 84.3], [0.5, 0.2, 0.6, 1.9, 0.0, 0.4, 2.8, 3.0, 0.6]),
+    abl('finalReward', 'Final-reward signal (terminal proximity): z(&gamma;<sup>T&minus;t</sup>&thinsp;R)', 'future', 2, 2, [89.3, 91.9, 81.9, 93.5, 93.1, 91.3, 79.4, 71.4, 85.4], [0.5, 1.9, 7.1, 1.9, 0.7, 0.4, 2.8, 3.9, 0.6]),
     abl('h1f1', 'Symmetric window', 'symmetric', 1, 1, [86.7, 91.9, 78.5, 92.1, 91.0, 85.6, 75.0, D, D], [0.0, 1.9, 1.3, 0.7, 3.1, 1.9, 2.9, D, D]),
     abl('h3f3', 'Symmetric window', 'symmetric', 3, 3, [91.4, 97.0, 85.9, 96.0, 93.1, 91.3, 79.4, D, D], [0.8, 0.1, 5.1, 0.3, 0.7, 0.4, 2.8, D, D]),
     abl('h4f0', 'Asymmetric window', 'asymmetric', 4, 0, [94.3, 97.0, 89.3, 100.0, 95.7, 91.3, 88.2, D, D], [0.9, 0.1, 0.6, 0.0, 3.7, 0.4, 2.7, D, D]),
